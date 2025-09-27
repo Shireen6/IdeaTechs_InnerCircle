@@ -1,7 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Eye, EyeOff, Mail, Lock, User, ArrowRight, Check } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  User,
+  ArrowRight,
+  Check
+} from 'lucide-react';
+
+const likertOptions = [
+  { label: 'Not at all', value: 0 },
+  { label: 'Several days', value: 1 },
+  { label: 'More than half the days', value: 2 },
+  { label: 'Nearly every day', value: 3 }
+];
+
+const phq9Questions = [
+  'Little interest or pleasure in doing things',
+  'Feeling down, depressed, or hopeless',
+  'Trouble falling or staying asleep, or sleeping too much',
+  'Feeling tired or having little energy',
+  'Poor appetite or overeating',
+  'Feeling bad about yourself — or that you are a failure or have let yourself or your family down',
+  'Trouble concentrating on things, such as reading the newspaper or watching television',
+  'Moving or speaking so slowly that other people could have noticed. Or the opposite — being so fidgety or restless that you have been moving a lot more than usual',
+  'Thoughts that you would be better off dead or of hurting yourself'
+];
+
+const gad7Questions = [
+  'Feeling nervous, anxious, or on edge',
+  'Not being able to stop or control worrying',
+  'Worrying too much about different things',
+  'Trouble relaxing',
+  'Being so restless that it is hard to sit still',
+  'Becoming easily annoyed or irritable',
+  'Feeling afraid as if something awful might happen'
+];
+
+const riskLevels = {
+  NORMAL: 'Normal',
+  MODERATE: 'Moderate',
+  HIGH: 'High'
+};
+
+const levelRank = {
+  [riskLevels.NORMAL]: 0,
+  [riskLevels.MODERATE]: 1,
+  [riskLevels.HIGH]: 2
+};
+
+const phqRisk = (score) => {
+  if (score <= 4) return riskLevels.NORMAL;
+  if (score >= 15) return riskLevels.HIGH;
+  return riskLevels.MODERATE;
+};
+
+const gadRisk = (score) => {
+  if (score <= 5) return riskLevels.NORMAL;
+  if (score >= 15) return riskLevels.HIGH;
+  return riskLevels.MODERATE;
+};
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -17,6 +78,7 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [screeningResponses, setScreeningResponses] = useState({});
 
   const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -41,6 +103,46 @@ const Register = () => {
       });
     }
   };
+
+  const totalScreeningQuestions = phq9Questions.length + gad7Questions.length;
+  const answeredCount = Object.keys(screeningResponses).length;
+  const screeningComplete = answeredCount === totalScreeningQuestions;
+  const screeningProgress = Math.round((answeredCount / totalScreeningQuestions) * 100);
+
+  const handleScreeningSelect = (questionKey, value) => {
+    setScreeningResponses((prev) => ({
+      ...prev,
+      [questionKey]: value
+    }));
+
+    if (errors.screening) {
+      setErrors((prev) => ({
+        ...prev,
+        screening: ''
+      }));
+    }
+  };
+
+  const screeningSummary = useMemo(() => {
+    const phqScore = phq9Questions.reduce(
+      (sum, _q, index) => sum + (screeningResponses[`phq-${index}`] ?? 0),
+      0
+    );
+    const gadScore = gad7Questions.reduce(
+      (sum, _q, index) => sum + (screeningResponses[`gad-${index}`] ?? 0),
+      0
+    );
+    const phqLevel = phqRisk(phqScore);
+    const gadLevel = gadRisk(gadScore);
+    const overallLevel = levelRank[phqLevel] >= levelRank[gadLevel] ? phqLevel : gadLevel;
+    return {
+      phqScore,
+      gadScore,
+      phqLevel,
+      gadLevel,
+      overallLevel
+    };
+  }, [screeningResponses]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -69,6 +171,10 @@ const Register = () => {
       newErrors.confirmPassword = 'Passwords do not match';
     }
 
+    if (!screeningComplete) {
+      newErrors.screening = 'Please complete the wellness screening to continue';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -84,9 +190,25 @@ const Register = () => {
 
     try {
       const { confirmPassword, ...registerData } = formData;
+      if (!registerData.studentId) {
+        delete registerData.studentId;
+      }
       const result = await register(registerData);
       
       if (result.success) {
+        if (screeningComplete) {
+          localStorage.setItem(
+            `inner-circle-screening-${registerData.email}`,
+            JSON.stringify({
+              timestamp: new Date().toISOString(),
+              phqScore: screeningSummary.phqScore,
+              gadScore: screeningSummary.gadScore,
+              phqLevel: screeningSummary.phqLevel,
+              gadLevel: screeningSummary.gadLevel,
+              overallLevel: screeningSummary.overallLevel
+            })
+          );
+        }
         navigate('/dashboard', { replace: true });
       }
     } catch (error) {
@@ -317,11 +439,59 @@ const Register = () => {
             </div>
           </div>
 
-          <div>
+
+          <div className="space-y-6">
+            <ScreeningSection
+              title="PHQ-9 · Mood over the last 2 weeks"
+              description="Please indicate how often you have been bothered by the following concerns."
+              questions={phq9Questions}
+              prefix="phq"
+              responses={screeningResponses}
+              onSelect={handleScreeningSelect}
+            />
+
+            <ScreeningSection
+              title="GAD-7 · Anxiety over the last 2 weeks"
+              description="Let us know how frequently these experiences have affected you recently."
+              questions={gad7Questions}
+              prefix="gad"
+              responses={screeningResponses}
+              onSelect={handleScreeningSelect}
+            />
+
+            <div className="space-y-4">
+              <div className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 shadow-inner">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-gray-700">Screening progress</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-primary-600">{screeningProgress}%</span>
+                    <div className="h-2 w-24 rounded-full bg-gray-200">
+                      <div
+                        className="h-2 rounded-full bg-primary-500 transition-all"
+                        style={{ width: `${screeningProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Your responses stay private. We use them to personalize recommendations and highlight supportive pathways for you.
+                </p>
+              </div>
+
+              {screeningComplete && (
+                <div className="rounded-2xl border border-primary-100 bg-primary-50/50 p-4 text-xs text-gray-600">
+                  Thank you for completing the check-in. We’ll securely share a summary with our support team so trained staff can tailor guidance and monitor wellbeing trends.
+                </div>
+              )}
+              {errors.screening && (
+                <p className="text-xs text-rose-600">{errors.screening}</p>
+              )}
+            </div>
+
             <button
               type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={loading || !screeningComplete}
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <div className="loading-spinner"></div>
@@ -332,6 +502,11 @@ const Register = () => {
                 </>
               )}
             </button>
+            {!screeningComplete && (
+              <p className="text-xs text-amber-600 text-center">
+                Complete the PHQ-9 and GAD-7 check-in to unlock registration.
+              </p>
+            )}
           </div>
 
           <div className="text-sm text-gray-600">
@@ -348,6 +523,61 @@ const Register = () => {
         </form>
       </div>
     </div>
+  );
+};
+
+const SurveyQuestion = ({ index, total, question, questionKey, value, onSelect }) => {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white/90 p-4 shadow-soft">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-primary-500">
+            Question {index} of {total}
+          </p>
+          <p className="text-sm font-semibold text-gray-900">{question}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {likertOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onSelect(questionKey, option.value)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                value === option.value
+                  ? 'border-primary-500 bg-primary-100 text-primary-700'
+                  : 'border-gray-200 text-gray-600 hover:border-primary-200 hover:text-primary-600'
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ScreeningSection = ({ title, description, questions, prefix, responses, onSelect }) => {
+  return (
+    <section className="space-y-4 rounded-2xl border border-primary-100 bg-white/95 p-5 shadow-soft">
+      <div className="space-y-1">
+        <h3 className="text-base font-semibold text-primary-700">{title}</h3>
+        <p className="text-sm text-gray-600">{description}</p>
+      </div>
+      <div className="space-y-3">
+        {questions.map((question, index) => (
+          <SurveyQuestion
+            key={`${prefix}-${index}`}
+            index={index + 1}
+            total={questions.length}
+            question={question}
+            questionKey={`${prefix}-${index}`}
+            value={responses[`${prefix}-${index}`] ?? null}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+    </section>
   );
 };
 

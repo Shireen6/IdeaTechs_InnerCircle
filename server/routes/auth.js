@@ -31,7 +31,15 @@ router.post('/register', [
       });
     }
 
-    const { email, password, firstName, lastName, studentId, role = 'student' } = req.body;
+    const {
+      email,
+      password,
+      firstName,
+      lastName,
+      studentId,
+      role = 'student',
+      screening
+    } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -43,14 +51,55 @@ router.post('/register', [
     }
 
     // Create new user
-    const user = new User({
+    const userPayload = {
       email,
       password,
       firstName,
       lastName,
-      studentId,
       role
-    });
+    };
+
+    const normalizedStudentId = studentId && studentId.trim() !== '' ? studentId.trim() : null;
+    if (normalizedStudentId) {
+      userPayload.studentId = normalizedStudentId;
+    }
+
+    if (screening && typeof screening === 'object') {
+      const screeningPayload = {};
+
+      const parseScore = (value) => {
+        const score = Number(value);
+        return Number.isFinite(score) ? score : undefined;
+      };
+
+      const sanitizeLevel = (level) => {
+        if (typeof level !== 'string') return undefined;
+        const normalized = level.trim();
+        return ['Normal', 'Moderate', 'High'].includes(normalized) ? normalized : undefined;
+      };
+
+      const phqScore = parseScore(screening.phqScore);
+      if (phqScore !== undefined) screeningPayload.phqScore = phqScore;
+
+      const gadScore = parseScore(screening.gadScore);
+      if (gadScore !== undefined) screeningPayload.gadScore = gadScore;
+
+      const phqLevel = sanitizeLevel(screening.phqLevel);
+      if (phqLevel) screeningPayload.phqLevel = phqLevel;
+
+      const gadLevel = sanitizeLevel(screening.gadLevel);
+      if (gadLevel) screeningPayload.gadLevel = gadLevel;
+
+      const overallLevel = sanitizeLevel(screening.overallLevel);
+      if (overallLevel) screeningPayload.overallLevel = overallLevel;
+
+      if (Object.keys(screeningPayload).length > 0) {
+        screeningPayload.capturedAt = new Date();
+        userPayload.initialScreening = screeningPayload;
+      }
+    }
+
+    const user = new User(userPayload);
 
     await user.save();
 

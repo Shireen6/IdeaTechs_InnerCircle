@@ -1,10 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, User, MapPin, Plus, Filter } from 'lucide-react';
+import { Calendar, Clock, User, MapPin, Plus, Filter, Phone } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const Appointments = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showBookingForm, setShowBookingForm] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [showReschedule, setShowReschedule] = useState(false);
+  const [bookingForm, setBookingForm] = useState({
+    counselor: '',
+    date: '',
+    time: '',
+    type: 'Individual',
+    location: 'Office',
+    notes: ''
+  });
+  const [rescheduleForm, setRescheduleForm] = useState({
+    date: '',
+    time: ''
+  });
 
   const mockAppointments = [
     {
@@ -55,6 +72,89 @@ const Appointments = () => {
       case 'follow-up': return 'text-purple-600';
       default: return 'text-gray-600';
     }
+  };
+
+  const filteredAppointments = appointments.filter((appointment) => {
+    if (filter === 'all') return true;
+    if (filter === 'upcoming') return appointment.status === 'scheduled' || appointment.status === 'confirmed';
+    if (filter === 'completed') return appointment.status === 'completed';
+    if (filter === 'cancelled') return appointment.status === 'cancelled';
+    if (filter === 'online') return appointment.location === 'online';
+    if (filter === 'office') return appointment.location === 'office';
+    return true;
+  });
+
+  const resetBookingForm = () => {
+    setBookingForm({
+      counselor: '',
+      date: '',
+      time: '',
+      type: 'Individual',
+      location: 'Office',
+      notes: ''
+    });
+  };
+
+  const handleBookingSubmit = (e) => {
+    e.preventDefault();
+    if (!bookingForm.counselor || !bookingForm.date || !bookingForm.time) {
+      toast.error('Please fill counselor, date, and time.');
+      return;
+    }
+    const newAppointment = {
+      id: Date.now(),
+      counselor: bookingForm.counselor,
+      date: bookingForm.date,
+      time: bookingForm.time,
+      duration: 60,
+      type: bookingForm.type.toLowerCase(),
+      status: 'scheduled',
+      location: bookingForm.location.toLowerCase(),
+      notes: bookingForm.notes
+    };
+    setAppointments((prev) => [...prev, newAppointment]);
+    toast.success('Appointment booked!');
+    setShowBookingForm(false);
+    resetBookingForm();
+  };
+
+  const handleCancelAppointment = (appointmentId) => {
+    setAppointments((prev) => prev.map((apt) => (
+      apt.id === appointmentId ? { ...apt, status: 'cancelled' } : apt
+    )));
+    toast.success('Appointment cancelled');
+  };
+
+  const handleRescheduleClick = (appointment) => {
+    setSelectedAppointment(appointment);
+    setRescheduleForm({ date: appointment.date, time: appointment.time });
+    setShowReschedule(true);
+  };
+
+  const handleRescheduleSubmit = (e) => {
+    e.preventDefault();
+    if (!rescheduleForm.date || !rescheduleForm.time) {
+      toast.error('Please pick a new date and time.');
+      return;
+    }
+    setAppointments((prev) => prev.map((apt) => (
+      apt.id === selectedAppointment.id
+        ? {
+            ...apt,
+            date: rescheduleForm.date,
+            time: rescheduleForm.time,
+            status: 'confirmed'
+          }
+        : apt
+    )));
+    toast.success('Appointment rescheduled');
+    setShowReschedule(false);
+    setSelectedAppointment(null);
+  };
+
+  const handleFilterChange = (value) => {
+    setFilter(value);
+    setShowFilterMenu(false);
   };
 
   if (loading) {
@@ -143,13 +243,33 @@ const Appointments = () => {
       <div className="card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">Your Appointments</h2>
-          <button className="btn btn-outline text-sm">
-            <Filter className="h-4 w-4 mr-2" />
-            Filter
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowFilterMenu((prev) => !prev)}
+              className="btn btn-outline text-sm"
+            >
+              <Filter className="h-4 w-4 mr-2" />
+              {filter === 'all' ? 'Filter' : filter}
+            </button>
+            {showFilterMenu && (
+              <div className="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-gray-100 bg-white shadow-lg">
+                {['all', 'upcoming', 'completed', 'cancelled', 'online', 'office'].map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`block w-full px-4 py-2 text-left text-sm capitalize hover:bg-gray-50 ${filter === option ? 'text-primary-600' : 'text-gray-600'}`}
+                    onClick={() => handleFilterChange(option)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         
-        {appointments.length === 0 ? (
+        {filteredAppointments.length === 0 ? (
           <div className="text-center py-8">
             <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No appointments yet</h3>
@@ -163,7 +283,7 @@ const Appointments = () => {
           </div>
         ) : (
           <div className="space-y-4">
-            {appointments.map((appointment) => (
+            {filteredAppointments.map((appointment) => (
               <div key={appointment.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
@@ -198,14 +318,22 @@ const Appointments = () => {
                   </div>
                   
                   <div className="flex space-x-2">
-                    {appointment.status === 'scheduled' && (
-                      <button className="btn btn-outline text-sm">
+                    {appointment.status !== 'cancelled' && appointment.status !== 'completed' && (
+                      <button
+                        type="button"
+                        onClick={() => handleRescheduleClick(appointment)}
+                        className="btn btn-outline text-sm"
+                      >
                         Reschedule
                       </button>
                     )}
-                    {appointment.status !== 'completed' && appointment.status !== 'cancelled' && (
-                      <button className="btn btn-danger text-sm">
-                        Cancel
+                    {appointment.status !== 'completed' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancelAppointment(appointment.id)}
+                        className="btn btn-danger text-sm"
+                      >
+                        {appointment.status === 'cancelled' ? 'Cancelled' : 'Cancel'}
                       </button>
                     )}
                   </div>
@@ -218,39 +346,53 @@ const Appointments = () => {
 
       {/* Booking Form Modal */}
       {showBookingForm && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
-                Book New Appointment
-              </h3>
-              
-              <form className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Counselor
-                  </label>
-                  <select className="input">
-                    <option>Select a counselor</option>
-                    <option>Dr. Sarah Johnson</option>
-                    <option>Dr. Michael Chen</option>
-                    <option>Dr. Emily Davis</option>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 px-4">
+          <div className="w-full max-w-lg rounded-3xl border border-white/60 bg-white/90 p-6 shadow-2xl backdrop-blur">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Book New Appointment</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBookingForm(false);
+                  resetBookingForm();
+                }}
+                className="text-sm text-gray-400 hover:text-gray-600"
+              >
+                Close
+              </button>
+            </div>
+            <form className="mt-4 space-y-4" onSubmit={handleBookingSubmit}>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700">Counselor</label>
+                  <select
+                    className="input mt-1"
+                    value={bookingForm.counselor}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, counselor: e.target.value }))}
+                  >
+                    <option value="">Select a counselor</option>
+                    <option value="Dr. Sarah Johnson">Dr. Sarah Johnson</option>
+                    <option value="Dr. Michael Chen">Dr. Michael Chen</option>
+                    <option value="Dr. Emily Davis">Dr. Emily Davis</option>
                   </select>
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Date
-                  </label>
-                  <input type="date" className="input" />
+                  <label className="block text-sm font-medium text-gray-700">Date</label>
+                  <input
+                    type="date"
+                    className="input mt-1"
+                    value={bookingForm.date}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, date: e.target.value }))}
+                  />
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Time
-                  </label>
-                  <select className="input">
-                    <option>Select time</option>
+                  <label className="block text-sm font-medium text-gray-700">Time</label>
+                  <select
+                    className="input mt-1"
+                    value={bookingForm.time}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, time: e.target.value }))}
+                  >
+                    <option value="">Select time</option>
                     <option>9:00 AM</option>
                     <option>10:00 AM</option>
                     <option>11:00 AM</option>
@@ -258,57 +400,115 @@ const Appointments = () => {
                     <option>3:00 PM</option>
                   </select>
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type
-                  </label>
-                  <select className="input">
+                  <label className="block text-sm font-medium text-gray-700">Type</label>
+                  <select
+                    className="input mt-1"
+                    value={bookingForm.type}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, type: e.target.value }))}
+                  >
                     <option>Individual</option>
                     <option>Group</option>
                     <option>Follow-up</option>
                     <option>Emergency</option>
                   </select>
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Location
-                  </label>
-                  <select className="input">
+                  <label className="block text-sm font-medium text-gray-700">Location</label>
+                  <select
+                    className="input mt-1"
+                    value={bookingForm.location}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, location: e.target.value }))}
+                  >
                     <option>Office</option>
                     <option>Online</option>
                     <option>Phone</option>
                   </select>
                 </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Notes (Optional)
-                  </label>
-                  <textarea
-                    className="textarea h-20"
-                    placeholder="Any specific concerns or topics you'd like to discuss..."
-                  />
-                </div>
-                
-                <div className="flex justify-end space-x-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowBookingForm(false)}
-                    className="btn btn-outline"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                  >
-                    Book Appointment
-                  </button>
-                </div>
-              </form>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Notes (Optional)</label>
+                <textarea
+                  className="textarea mt-1 h-24"
+                  placeholder="Any specific concerns or preferences you'd like us to know?"
+                  value={bookingForm.notes}
+                  onChange={(e) => setBookingForm((prev) => ({ ...prev, notes: e.target.value }))}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBookingForm(false);
+                    resetBookingForm();
+                  }}
+                  className="btn btn-outline"
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Book Appointment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showReschedule && selectedAppointment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/40 px-4">
+          <div className="w-full max-w-md rounded-3xl border border-white/60 bg-white/95 p-6 shadow-2xl backdrop-blur">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-900">Reschedule Appointment</h3>
+              <button
+                type="button"
+                onClick={() => setShowReschedule(false)}
+                className="text-sm text-gray-400 hover:text-gray-600"
+              >
+                Close
+              </button>
             </div>
+            <p className="mt-2 text-sm text-gray-500">
+              {selectedAppointment.counselor} · currently {selectedAppointment.date} at {selectedAppointment.time}
+            </p>
+            <form className="mt-4 space-y-4" onSubmit={handleRescheduleSubmit}>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">New date</label>
+                <input
+                  type="date"
+                  className="input mt-1"
+                  value={rescheduleForm.date}
+                  onChange={(e) => setRescheduleForm((prev) => ({ ...prev, date: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">New time</label>
+                <select
+                  className="input mt-1"
+                  value={rescheduleForm.time}
+                  onChange={(e) => setRescheduleForm((prev) => ({ ...prev, time: e.target.value }))}
+                >
+                  <option value="">Select time</option>
+                  <option>9:00 AM</option>
+                  <option>10:00 AM</option>
+                  <option>11:00 AM</option>
+                  <option>2:00 PM</option>
+                  <option>3:00 PM</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReschedule(false)}
+                  className="btn btn-outline"
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Save changes
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

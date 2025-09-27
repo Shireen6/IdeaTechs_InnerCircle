@@ -4,6 +4,64 @@ import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
 
+const aliasAdjectives = [
+  'Calm',
+  'Brave',
+  'Radiant',
+  'Gentle',
+  'Steady',
+  'Bright',
+  'Harmonious',
+  'Grounded',
+  'Courageous',
+  'Serene',
+  'Joyful',
+  'Mindful'
+];
+
+const aliasNouns = [
+  'River',
+  'Horizon',
+  'Aurora',
+  'Harbor',
+  'Atlas',
+  'Compass',
+  'Willow',
+  'Echo',
+  'Beacon',
+  'Haven',
+  'Skylark',
+  'Meadow'
+];
+
+const getAliasForUser = (user) => {
+  if (!user) return null;
+  const identifier = user._id || user.id || user.email;
+  if (!identifier) return null;
+
+  const storageKey = `inner-circle-alias-${identifier}`;
+  let alias = localStorage.getItem(storageKey);
+
+  if (!alias) {
+    const adjective = aliasAdjectives[Math.floor(Math.random() * aliasAdjectives.length)];
+    const noun = aliasNouns[Math.floor(Math.random() * aliasNouns.length)];
+    alias = `${adjective} ${noun}`;
+    localStorage.setItem(storageKey, alias);
+  }
+
+  return alias;
+};
+
+const withAlias = (user) => {
+  if (!user) return user;
+  const alias = getAliasForUser(user);
+  return {
+    ...user,
+    alias,
+    lastLogin: user.lastLogin ? new Date(user.lastLogin) : null
+  };
+};
+
 const initialState = {
   user: null,
   token: localStorage.getItem('token'),
@@ -23,7 +81,7 @@ const authReducer = (state, action) => {
     case 'AUTH_SUCCESS':
       return {
         ...state,
-        user: action.payload.user,
+        user: withAlias(action.payload.user),
         token: action.payload.token,
         isAuthenticated: true,
         loading: false,
@@ -80,10 +138,11 @@ export const AuthProvider = ({ children }) => {
       if (state.token) {
         try {
           const response = await api.get('/api/auth/profile');
+          const user = withAlias(response.data.data.user);
           dispatch({
             type: 'AUTH_SUCCESS',
             payload: {
-              user: response.data.data.user,
+              user,
               token: state.token
             }
           });
@@ -109,11 +168,11 @@ export const AuthProvider = ({ children }) => {
       });
 
       const { user, token } = response.data.data;
-      
+
       localStorage.setItem('token', token);
       dispatch({
         type: 'AUTH_SUCCESS',
-        payload: { user, token }
+        payload: { user: withAlias(user), token }
       });
 
       toast.success('Login successful!');
@@ -133,11 +192,12 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/api/auth/register', userData);
 
       const { user, token } = response.data.data;
-      
+      const userWithAlias = withAlias(user);
+
       localStorage.setItem('token', token);
       dispatch({
         type: 'AUTH_SUCCESS',
-        payload: { user, token }
+        payload: { user: userWithAlias, token }
       });
 
       toast.success('Registration successful!');

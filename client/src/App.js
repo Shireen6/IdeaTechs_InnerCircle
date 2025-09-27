@@ -16,6 +16,7 @@ import Forum from './pages/Forum';
 import AdminDashboard from './pages/AdminDashboard';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
+import Screening from './pages/Screening';
 
 function App() {
   return (
@@ -58,6 +59,14 @@ function App() {
                 <ProtectedRoute>
                   <Layout>
                     <Resources />
+                  </Layout>
+                </ProtectedRoute>
+              } />
+
+              <Route path="/screening" element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Screening />
                   </Layout>
                 </ProtectedRoute>
               } />

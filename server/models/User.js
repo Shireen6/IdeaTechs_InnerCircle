@@ -56,6 +56,26 @@ const userSchema = new mongoose.Schema({
       sms: { type: Boolean, default: false }
     }
   },
+  initialScreening: {
+    phqScore: Number,
+    gadScore: Number,
+    phqLevel: {
+      type: String,
+      enum: ['Normal', 'Moderate', 'High']
+    },
+    gadLevel: {
+      type: String,
+      enum: ['Normal', 'Moderate', 'High']
+    },
+    overallLevel: {
+      type: String,
+      enum: ['Normal', 'Moderate', 'High']
+    },
+    capturedAt: {
+      type: Date,
+      default: Date.now
+    }
+  },
   isActive: {
     type: Boolean,
     default: true

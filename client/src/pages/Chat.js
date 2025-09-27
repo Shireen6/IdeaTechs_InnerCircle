@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useChat } from '../contexts/ChatContext';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -23,6 +23,28 @@ const Chat = () => {
   
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  const quickPrompts = useMemo(
+    () => [
+      {
+        label: 'I need a calming exercise',
+        text: 'Can you share a short breathing exercise to help me calm down?'
+      },
+      {
+        label: 'Feeling overwhelmed',
+        text: "I'm feeling overwhelmed with everything right now. Can you help me organize my thoughts?"
+      },
+      {
+        label: 'Motivation boost',
+        text: 'Do you have an encouraging message to help me keep going?'
+      },
+      {
+        label: 'Sleep issues',
+        text: 'I have trouble sleeping lately. What gentle tips can I try tonight?'
+      }
+    ],
+    []
+  );
 
   const {
     currentSession,
@@ -58,6 +80,11 @@ const Chat = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleQuickPrompt = (text) => {
+    setMessage(text);
+    inputRef.current?.focus();
+  };
+
   const handleStartChat = async () => {
     await startSession();
   };
@@ -87,17 +114,20 @@ const Chat = () => {
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
       handleSendMessage(e);
     }
   };
 
   const getRiskColor = (level) => {
     switch (level) {
-      case 'critical': return 'text-red-600 bg-red-100';
-      case 'high': return 'text-orange-600 bg-orange-100';
-      case 'medium': return 'text-yellow-600 bg-yellow-100';
-      default: return 'text-green-600 bg-green-100';
+      case 'critical':
+        return 'bg-rose-100 text-rose-600 shadow-rose-400/30';
+      case 'high':
+        return 'bg-orange-100 text-orange-600 shadow-orange-400/30';
+      case 'medium':
+        return 'bg-amber-100 text-amber-600 shadow-amber-400/30';
+      default:
+        return 'bg-emerald-100 text-emerald-600 shadow-emerald-400/30';
     }
   };
 
@@ -121,105 +151,126 @@ const Chat = () => {
 
   if (!currentSession) {
     return (
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center py-12">
-          <div className="mx-auto h-24 w-24 flex items-center justify-center rounded-full bg-primary-100 mb-6">
-            <MessageCircle className="h-12 w-12 text-primary-600" />
+      <div className="min-h-[calc(100vh-120px)] bg-gradient-to-br from-sky-50 via-rose-50 to-white">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-10 px-4 py-12 text-center">
+          <div className="relative">
+            <span className="absolute -top-6 left-1/2 h-20 w-20 -translate-x-1/2 rounded-full bg-primary-200/50 blur-2xl"></span>
+            <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-white/80 backdrop-blur shadow-lg ring-1 ring-primary-100">
+              <MessageCircle className="h-12 w-12 text-primary-600" />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            AI Mental Health Support
-          </h1>
-          <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
-            Get immediate, confidential support from our AI assistant. Share what's on your mind 
-            and receive personalized coping strategies and resources.
-          </p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-              <Heart className="h-8 w-8 text-red-500 mx-auto mb-3" />
-              <h3 className="font-semibold text-gray-900 mb-2">24/7 Available</h3>
-              <p className="text-sm text-gray-600">Get support whenever you need it, day or night.</p>
+          <div className="space-y-4">
+            <h1 className="text-3xl font-semibold text-slate-900 sm:text-4xl">
+              Your serene space to share and feel heard
+            </h1>
+            <p className="mx-auto max-w-3xl text-base text-slate-600 sm:text-lg">
+              Inner Circle pairs a compassionate AI guide with the calming rituals you know and love. Drop a thought, a feeling, or a worry — we’ll respond gently and guide you toward soothing next steps.
+            </p>
+          </div>
+
+          <div className="grid w-full gap-6 md:grid-cols-3">
+            <div className="rounded-3xl border border-white/70 bg-white/70 p-6 text-left shadow-[0_12px_40px_-30px_rgba(56,118,175,0.6)] backdrop-blur">
+              <Heart className="h-8 w-8 text-rose-500" />
+              <h3 className="mt-4 text-lg font-semibold text-slate-900">Gentle companionship</h3>
+              <p className="mt-2 text-sm text-slate-600">We reflect your words with empathy and suggest rituals to soften tough moments.</p>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-              <Shield className="h-8 w-8 text-blue-500 mx-auto mb-3" />
-              <h3 className="font-semibold text-gray-900 mb-2">Confidential</h3>
-              <p className="text-sm text-gray-600">Your conversations are private and secure.</p>
+            <div className="rounded-3xl border border-white/70 bg-white/70 p-6 text-left shadow-[0_12px_40px_-30px_rgba(56,118,175,0.6)] backdrop-blur">
+              <Shield className="h-8 w-8 text-sky-500" />
+              <h3 className="mt-4 text-lg font-semibold text-slate-900">Safe & confidential</h3>
+              <p className="mt-2 text-sm text-slate-600">Your reflections stay within your circle. We only surface crisis resources when safety matters most.</p>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-              <Brain className="h-8 w-8 text-purple-500 mx-auto mb-3" />
-              <h3 className="font-semibold text-gray-900 mb-2">AI-Powered</h3>
-              <p className="text-sm text-gray-600">Advanced AI provides personalized support.</p>
+            <div className="rounded-3xl border border-white/70 bg-white/70 p-6 text-left shadow-[0_12px_40px_-30px_rgba(56,118,175,0.6)] backdrop-blur">
+              <Brain className="h-8 w-8 text-amber-500" />
+              <h3 className="mt-4 text-lg font-semibold text-slate-900">Thoughtful guidance</h3>
+              <p className="mt-2 text-sm text-slate-600">Powered by AI tuned for mental wellbeing, we combine science-backed strategies with human warmth.</p>
             </div>
           </div>
 
-          <button
-            onClick={handleStartChat}
-            disabled={loading}
-            className="btn btn-primary text-lg px-8 py-3"
-          >
-            {loading ? (
-              <div className="loading-spinner"></div>
-            ) : (
-              <>
-                Start Chat
-                <MessageCircle className="ml-2 h-5 w-5" />
-              </>
-            )}
-          </button>
+          <div className="flex w-full flex-col items-center gap-6">
+            <div className="flex flex-wrap justify-center gap-3">
+              {quickPrompts.map((prompt) => (
+                <button
+                  key={prompt.label}
+                  type="button"
+                  onClick={() => handleQuickPrompt(prompt.text)}
+                  className="rounded-full border border-primary-100 bg-white/80 px-4 py-2 text-xs font-medium text-primary-700 shadow-sm transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50"
+                >
+                  {prompt.label}
+                </button>
+              ))}
+            </div>
 
-          {emergencyResources && (
-            <div className="mt-8 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <div className="flex items-center">
-                <AlertTriangle className="h-5 w-5 text-red-600 mr-2" />
-                <h3 className="text-red-800 font-semibold">Emergency Resources</h3>
-              </div>
-              <div className="mt-2 text-sm text-red-700">
-                <p>If you're in immediate danger, please contact emergency services:</p>
-                <div className="mt-2 space-y-1">
-                  <p>• National Crisis Hotline: 988</p>
-                  <p>• Emergency Services: 911</p>
-                  <p>• Text Crisis Line: Text HOME to 741741</p>
+            <button
+              onClick={handleStartChat}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-8 py-3 text-base font-semibold text-white shadow-lg shadow-primary-500/20 transition hover:-translate-y-0.5 hover:bg-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? (
+                <div className="loading-spinner"></div>
+              ) : (
+                <>
+                  Begin calming chat
+                  <MessageCircle className="h-5 w-5" />
+                </>
+              )}
+            </button>
+
+            {emergencyResources && (
+              <div className="w-full max-w-3xl rounded-3xl border border-rose-100 bg-rose-50/80 p-5 text-left shadow-sm">
+                <div className="flex items-center gap-3 text-rose-700">
+                  <AlertTriangle className="h-5 w-5" />
+                  <h3 className="text-sm font-semibold uppercase tracking-wide">Emergency pathways</h3>
                 </div>
+                <p className="mt-2 text-sm text-rose-700/90">
+                  If you feel unsafe or at risk, please connect with these resources immediately:
+                </p>
+                <ul className="mt-2 space-y-1 text-sm text-rose-800">
+                  <li>• National Crisis Hotline: 988</li>
+                  <li>• Emergency Services: 911</li>
+                  <li>• Text HOME to 741741</li>
+                </ul>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 h-[600px] flex flex-col">
+    <div className="min-h-[calc(100vh-120px)] bg-gradient-to-br from-sky-50 via-rose-50 to-white py-10">
+      <div className="mx-auto flex h-[600px] max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[0_20px_60px_-45px_rgba(15,60,120,0.7)] backdrop-blur">
         {/* Chat Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <div className="flex items-center space-x-3">
-            <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-              <MessageCircle className="h-5 w-5 text-primary-600" />
+        <div className="flex items-center justify-between border-b border-white/40 bg-white/60 px-6 py-4 backdrop-blur">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 shadow-inner">
+              <MessageCircle className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-semibold text-gray-900">AI Mental Health Assistant</h2>
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <span>Session Active</span>
-                <div className={`w-2 h-2 rounded-full ${riskLevel === 'critical' ? 'bg-red-500' : riskLevel === 'high' ? 'bg-orange-500' : 'bg-green-500'}`}></div>
+              <h2 className="text-lg font-semibold text-slate-900">Bright Harbor · AI Companion</h2>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-600">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Listening now
+                </span>
+                {mood && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">
+                    Mood pulse {getMoodEmoji(mood)}
+                  </span>
+                )}
               </div>
             </div>
           </div>
           
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             {riskLevel && (
-              <span className={`badge ${getRiskColor(riskLevel)}`}>
-                Risk: {riskLevel}
-              </span>
-            )}
-            {mood && (
-              <span className="badge badge-secondary">
-                Mood: {getMoodEmoji(mood)}
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${getRiskColor(riskLevel)}`}>
+                Risk · {riskLevel}
               </span>
             )}
             <button
               onClick={() => setShowSatisfaction(true)}
-              className="btn btn-outline text-sm"
+              className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:text-slate-700"
             >
               End Chat
             </button>
@@ -228,13 +279,13 @@ const Chat = () => {
 
         {/* Session Info */}
         {(topics.length > 0 || suggestedInterventions.length > 0) && (
-          <div className="p-4 bg-gray-50 border-b border-gray-200">
+          <div className="border-b border-white/40 bg-white/60 px-6 py-3 text-sm text-slate-600 backdrop-blur">
             {topics.length > 0 && (
               <div className="mb-2">
-                <span className="text-sm font-medium text-gray-700">Topics: </span>
+                <span className="font-medium text-slate-700">We’re exploring: </span>
                 <div className="inline-flex flex-wrap gap-1">
                   {topics.map((topic, index) => (
-                    <span key={index} className="badge badge-primary text-xs">
+                    <span key={index} className="rounded-full bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">
                       {topic}
                     </span>
                   ))}
@@ -243,10 +294,10 @@ const Chat = () => {
             )}
             {suggestedInterventions.length > 0 && (
               <div>
-                <span className="text-sm font-medium text-gray-700">Suggested: </span>
+                <span className="font-medium text-slate-700">Suggested rituals: </span>
                 <div className="inline-flex flex-wrap gap-1">
                   {suggestedInterventions.map((intervention, index) => (
-                    <span key={index} className="badge badge-success text-xs">
+                    <span key={index} className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">
                       {intervention.type}
                     </span>
                   ))}
@@ -257,22 +308,22 @@ const Chat = () => {
         )}
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-gradient-to-br from-white/70 via-white/40 to-sky-50/70 px-6 py-6">
           {messages.map((msg, index) => (
             <div
               key={index}
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                className={`max-w-xs rounded-2xl px-4 py-3 text-sm shadow-sm lg:max-w-md ${
                   msg.role === 'user'
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-gray-200 text-gray-900'
+                    ? 'bg-gradient-to-br from-primary-500 via-primary-400 to-primary-600 text-white shadow-primary-400/30'
+                    : 'bg-white/80 text-slate-800 ring-1 ring-slate-100'
                 }`}
               >
-                <p className="text-sm">{msg.content}</p>
-                <p className={`text-xs mt-1 ${
-                  msg.role === 'user' ? 'text-primary-100' : 'text-gray-500'
+                <p>{msg.content}</p>
+                <p className={`mt-2 text-xs ${
+                  msg.role === 'user' ? 'text-primary-100/90' : 'text-slate-400'
                 }`}>
                   {formatTime(msg.timestamp)}
                 </p>
@@ -282,11 +333,11 @@ const Chat = () => {
           
           {isTyping && (
             <div className="flex justify-start">
-              <div className="bg-gray-200 text-gray-900 px-4 py-2 rounded-lg">
+              <div className="rounded-2xl bg-white/80 px-4 py-3 text-slate-600 shadow-sm ring-1 ring-slate-100">
                 <div className="flex items-center space-x-1">
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                  <div className="h-2 w-2 animate-bounce rounded-full bg-primary-300"></div>
+                  <div className="h-2 w-2 animate-bounce rounded-full bg-primary-300" style={{ animationDelay: '0.1s' }}></div>
+                  <div className="h-2 w-2 animate-bounce rounded-full bg-primary-300" style={{ animationDelay: '0.2s' }}></div>
                 </div>
               </div>
             </div>
@@ -297,25 +348,35 @@ const Chat = () => {
 
         {/* Emergency Resources */}
         {emergencyResources && (
-          <div className="p-4 bg-red-50 border-t border-red-200">
+          <div className="border-t border-rose-100 bg-rose-50/90 px-6 py-4 text-sm text-rose-700">
             <div className="flex items-center">
-              <AlertTriangle className="h-5 w-5 text-red-600 mr-2" />
-              <h3 className="text-red-800 font-semibold">Emergency Resources Available</h3>
+              <AlertTriangle className="mr-2 h-5 w-5 text-rose-600" />
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-rose-600">Emergency resources nearby</h3>
             </div>
-            <div className="mt-2 text-sm text-red-700">
+            <div className="mt-2 space-y-1 text-rose-700/90">
               <p>If you need immediate help:</p>
-              <div className="mt-1 space-y-1">
-                <p>• Crisis Hotline: {emergencyResources.crisisHotline}</p>
-                <p>• Emergency Services: {emergencyResources.emergencyServices}</p>
-                <p>• Campus Counseling: {emergencyResources.campusCounseling}</p>
-              </div>
+              <p>• Crisis Hotline: {emergencyResources.crisisHotline}</p>
+              <p>• Emergency Services: {emergencyResources.emergencyServices}</p>
+              <p>• Campus Counseling: {emergencyResources.campusCounseling}</p>
             </div>
           </div>
         )}
 
         {/* Message Input */}
-        <div className="p-4 border-t border-gray-200">
-          <form onSubmit={handleSendMessage} className="flex space-x-2">
+        <div className="border-t border-white/40 bg-white/70 px-6 py-4 backdrop-blur">
+          <div className="mb-3 flex flex-wrap gap-2">
+            {quickPrompts.map((prompt) => (
+              <button
+                key={prompt.label}
+                type="button"
+                onClick={() => handleQuickPrompt(prompt.text)}
+                className="rounded-full border border-primary-100 bg-white/80 px-3 py-1 text-xs font-medium text-primary-600 transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50"
+              >
+                {prompt.label}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={handleSendMessage} className="flex gap-3">
             <input
               ref={inputRef}
               type="text"
@@ -323,13 +384,13 @@ const Chat = () => {
               onChange={(e) => setMessage(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Type your message..."
-              className="flex-1 input"
+              className="flex-1 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-700 shadow-inner placeholder:text-slate-400 focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={!message.trim() || loading}
-              className="btn btn-primary"
+              className="flex items-center justify-center rounded-2xl bg-primary-600 px-5 py-3 text-white shadow-lg shadow-primary-400/30 transition hover:-translate-y-0.5 hover:bg-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -339,59 +400,60 @@ const Chat = () => {
 
       {/* Satisfaction Modal */}
       {showSatisfaction && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4">
+          <div className="w-full max-w-md rounded-3xl border border-white/30 bg-white/90 p-6 shadow-2xl backdrop-blur">
             <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
-                How was your chat experience?
+              <h3 className="text-lg font-semibold text-slate-900">
+                How did this conversation feel?
               </h3>
+              <p className="mt-1 text-sm text-slate-500">Your reflections help us keep the space gentle for everyone.</p>
               
-              <div className="mb-4">
-                <div className="flex justify-center space-x-2">
+              <div className="mt-4">
+                <div className="flex justify-center gap-2">
                   {[1, 2, 3, 4, 5].map((rating) => (
                     <button
                       key={rating}
                       onClick={() => setSatisfactionRating(rating)}
-                      className={`p-2 rounded-full ${
+                      className={`rounded-full p-2 transition ${
                         rating <= satisfactionRating
-                          ? 'text-yellow-400'
-                          : 'text-gray-300'
+                          ? 'text-amber-400 drop-shadow'
+                          : 'text-slate-300'
                       }`}
                     >
                       <Star className="h-6 w-6" />
                     </button>
                   ))}
                 </div>
-                <p className="text-sm text-gray-500 text-center mt-2">
-                  {satisfactionRating === 0 ? 'Rate your experience' : 
-                   satisfactionRating <= 2 ? 'Poor' :
-                   satisfactionRating <= 3 ? 'Fair' :
-                   satisfactionRating <= 4 ? 'Good' : 'Excellent'}
+                <p className="mt-2 text-center text-sm text-slate-500">
+                  {satisfactionRating === 0 ? 'Tap a star to rate your experience' :
+                   satisfactionRating <= 2 ? 'Needs compassion' :
+                   satisfactionRating <= 3 ? 'Nice but could improve' :
+                   satisfactionRating <= 4 ? 'Helpful and kind' : 'Deeply soothing'}
                 </p>
               </div>
 
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-slate-700">
                   Additional feedback (optional)
                 </label>
                 <textarea
                   value={satisfactionFeedback}
                   onChange={(e) => setSatisfactionFeedback(e.target.value)}
-                  className="textarea h-20"
+                  className="mt-2 w-full rounded-2xl border border-slate-200 bg-white/80 p-3 text-sm text-slate-700 shadow-inner focus:border-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-100"
                   placeholder="Share your thoughts about the chat experience..."
                 />
               </div>
 
-              <div className="flex justify-end space-x-2">
+              <div className="mt-6 flex justify-end gap-2">
                 <button
                   onClick={() => setShowSatisfaction(false)}
-                  className="btn btn-outline"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-500 transition hover:border-slate-300 hover:text-slate-700"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleEndChat}
-                  className="btn btn-primary"
+                  className="rounded-full bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-primary-500"
                 >
                   End Chat
                 </button>
